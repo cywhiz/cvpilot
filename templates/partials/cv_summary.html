@@ -1,0 +1,108 @@
+{# templates/partials/cv_summary.html — rendered by generate_cv_summary() in main.py #}
+
+{% set ideal_titles  = profile.get('ideal_titles', []) %}
+{% set core_stack    = profile.get('core_stack', []) %}
+{% set seniority     = profile.get('seniority', '—') %}
+{% set years_exp     = profile.get('years_experience', 0) %}
+{% set summary       = insights.get('summary', 'N/A') %}
+{% set education     = insights.get('education', []) %}
+{% set locations     = insights.get('ideal_locations', []) %}
+{% set top_projects  = insights.get('top_projects', []) %}
+{% set achievements  = insights.get('achievements', []) %}
+
+<div class="sum-card" id="cvSummaryCard" data-seniority="{{ seniority }}" data-core-stack='{{ core_stack | tojson }}' style="margin-top:12px;animation:fadeIn 0.4s ease-out">
+  <style>
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+
+  <div class="cv-summary-grid">
+
+    {# ── Left: narrative section ─────────────────────────────────────────── #}
+    <div class="insight-section" style="color:var(--color-text-primary);">
+
+      <div class="insight-header"><i class="bi bi-person-badge"></i>CV Summary</div>
+      <p style="font-size:15px;line-height:1.6;font-weight:400;margin-bottom:24px;color:var(--color-text-primary);">
+        {{ summary }}
+      </p>
+
+      <div class="insight-header"><i class="bi bi-bullseye"></i>Ideal Roles</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px">
+        {% for t in ideal_titles %}
+        <span class="badge" style="background:rgba(52,211,153,.1);color:#34d399;border:1px solid rgba(52,211,153,.2);padding:5px 10px;font-weight:600;font-size:11px">
+          {{ t }}
+        </span>
+        {% endfor %}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+        <div>
+          <div class="insight-header"><i class="bi bi-trophy"></i>Key Achievements</div>
+          <ul style="padding-left:18px;margin:0;font-size:13px;color:var(--color-text-secondary);">
+            {% for a in achievements %}
+            <li style="margin-bottom:8px;line-height:1.4">{{ a }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div>
+          <div class="insight-header"><i class="bi bi-code-square"></i>Top Projects</div>
+          <ul style="padding-left:18px;margin:0;font-size:13px;color:var(--color-text-secondary);">
+            {% for p in top_projects %}
+              {% set p_str = p|string %}
+              {% if ':' in p_str %}
+                {% set parts = p_str.split(':', 1) %}
+                <li style="margin-bottom:10px;line-height:1.4">
+                  <strong style="font-size:13px;color:var(--color-text-primary);">{{ parts[0].strip() }}:</strong>
+                  <span> {{ parts[1].strip() }}</span>
+                </li>
+              {% else %}
+                <li style="margin-bottom:10px;line-height:1.4;">{{ p_str }}</li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+
+
+    </div>
+
+    {# ── Right: stats sidebar ────────────────────────────────────────────── #}
+    <div class="stats-sidebar">
+      <div>
+        <div class="stat-label">SENIORITY</div>
+        <div class="stat-value" style="color:#34d399">{{ seniority }}</div>
+      </div>
+      <div>
+        <div class="stat-label">EXPERIENCE</div>
+        <div class="stat-value">{{ years_exp }} Years</div>
+      </div>
+      <div>
+        <div class="stat-label">EDUCATION</div>
+        <ul style="padding:0;list-style:none;margin:0">
+          {% for e in education %}
+          <li style="margin-bottom:4px;font-size:12px;color:var(--color-text-secondary);">{{ e }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div>
+        <div class="stat-label" style="margin-bottom:8px">IDEAL LOCATIONS</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px">
+          {% for l in locations %}
+          <span class="badge" style="background:rgba(255,255,255,.03);border:1px solid var(--color-border-subtle);padding:4px 8px;font-weight:500;font-size:10px;color:var(--color-text-secondary);">
+            {{ l }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      <div style="flex-grow:1">
+        <div class="stat-label" style="margin-bottom:8px">CORE STACK</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          {% for s in core_stack %}
+          <span class="badge stack-badge" data-skill="{{ s }}" style="color:var(--color-text-secondary); border-color:var(--color-border-subtle); background:rgba(255,255,255,0.03);">{{ s }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

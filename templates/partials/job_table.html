@@ -1,0 +1,82 @@
+{# templates/partials/job_table.html — rendered by generate_job_table() in main.py #}
+{# Variables available: jobs, score_color_fn, is_safe_url_fn                    #}
+
+{% if not jobs %}
+<div class='alert alert-warning'>No high-scoring matches found. Try reducing strictness or checking your CV.</div>
+{% else %}
+
+{% set rows_html %}
+{% for job in jobs %}
+  {% set ai_match  = job.get('ai_match', {}) %}
+  {% set score     = ai_match.get('deep_score', 0) %}
+  {% set score_cls = score_color_fn(score) %}
+  {% set raw_url   = job.get('url', '') %}
+  {% set safe_url  = raw_url if is_safe_url_fn(raw_url) else '#' %}
+  {% set safe_id   = job.get('id', '') %}
+  {% set job_info  = {"id": safe_id, "title": job.get('title',''), "company": job.get('company',''), "url": safe_url, "score": score} %}
+
+<tr id="row-{{ safe_id }}" data-score="{{ score }}" data-id="{{ safe_id }}" data-job="{{ job_info | tojson | forceescape }}" class="job-row" style="cursor:pointer;" onclick="openJobDrawer('{{ safe_id }}')">
+  <td data-sort="{{ score }}" style="text-align:center;padding:4px !important;">
+    <div class="score-circle {{ score_cls }}">{{ score }}</div>
+  </td>
+  <td style="vertical-align:middle;">
+    <div style="font-weight:600;font-size:12.5px;">{{ job.get('title', '') }}</div>
+  </td>
+  <td style="vertical-align:middle;">
+    <div style="font-size:11.5px;font-weight:500;opacity:0.7;">{{ job.get('company', '') }}</div>
+  </td>
+  <td data-sort="{{ job.get('date', '') }}" style="vertical-align:middle;font-size:11.5px;white-space:nowrap;color:var(--color-text-secondary);">
+    {{ job.get('date', '') or '—' }}
+  </td>
+  <td style="vertical-align:middle;font-size:11.5px;line-height:1.4;">
+    {{ ai_match.get('rationale', '') }}
+  </td>
+  <td style="vertical-align:middle;text-align:center;padding:4px !important;" onclick="event.stopPropagation()">
+    <div class="job-actions" style="display:flex;gap:5px;justify-content:center;align-items:center;">
+      <button class="heart-btn" id="heart-{{ safe_id }}" onclick="toggleSave('{{ safe_id }}')" title="Save job">
+        <i class="bi bi-heart"></i>
+      </button>
+      <a href="{{ safe_url }}" target="_blank" rel="noopener noreferrer" class="apply-btn" title="Apply to job">
+        <i class="bi bi-send"></i>
+      </a>
+      <a href="/interview?job_id={{ safe_id | urlencode }}&amp;title={{ job.get('title', '') | urlencode }}&amp;company={{ job.get('company', '') | urlencode }}&amp;return_url=%2F%3Ftab%3Dresults" class="mock-interview-btn" title="Start mock interview">
+        <i class="bi bi-camera-video"></i>
+      </a>
+      <button onclick="optimizeCV('{{ safe_id }}')" class="aicv-btn" id="aicv-{{ safe_id }}" title="AI optimize CV">
+        <i class="bi bi-magic"></i>
+      </button>
+    </div>
+  </td>
+</tr>
+{% endfor %}
+{% endset %}
+
+<div class="results-container slide-up">
+  <div class="d-flex justify-content-between align-items-center mb-3" style="flex-wrap:wrap;gap:12px;">
+    <h4 class="mb-0" style="font-size:20px;font-weight:700;color:#F9FAFB;">
+      Found <span style="color:#10B981;">{{ jobs|length }}</span> top matching jobs
+    </h4>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="exportCsvBtn" class="chip-btn" onclick="exportCSV()" style="display:flex;align-items:center;gap:6px;">
+        <i class="bi bi-download"></i> Export CSV
+      </button>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table id="jobTable" class="table table-hover align-middle" style="width:100%">
+      <thead>
+        <tr>
+          <th style="width:70px;text-align:center;">Score</th>
+          <th style="min-width:150px;">Position</th>
+          <th style="min-width:120px;">Company</th>
+          <th style="min-width:92px;">Posted</th>
+          <th style="width:40%;">Why You Match</th>
+          <th style="width:130px;text-align:center;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>{{ rows_html }}</tbody>
+    </table>
+  </div>
+</div>
+{% endif %}

@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CVPilot — Intelligent Job Matching</title>
+  <meta name="description" content="AI-powered job matching that analyzes your CV and finds the best remote opportunities across 7 sources.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://cdn.datatables.net/v/bs5/dt-3.0.0-beta.2/datatables.min.css" rel="stylesheet" integrity="sha384-HH9gMZy7AaJMzSEP84/gqKBW1qpGHmzbxWJrHYvOHjxnGoJY8BgzrawyBC+M3apI" crossorigin="anonymous">
+  <link href="/static/css/styles.css" rel="stylesheet">
+  <link href="/static/css/animations.css" rel="stylesheet">
+  <link href="/static/css/features.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       LEFT SIDEBAR
+   ════════════════════════════════════════════════════════════════════════ -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- Brand -->
+    <div class="sidebar-brand">
+      <img src="/static/images/logo.webp" alt="CVPilot Logo" onclick="window.location.reload()" style="cursor:pointer;">
+      <span>CVPilot</span>
+      <span class="brand-ai">AI</span>
+      <button class="theme-toggle" id="themeToggle" title="Toggle dark/light mode" aria-label="Toggle dark/light mode"><i class="bi bi-sun-fill"></i></button>
+    </div>
+
+    <!-- Error box -->
+    <div id="error-box" style="display:none;"></div>
+
+    <form id="cvForm" enctype="multipart/form-data" novalidate>
+
+      <!-- CV Upload -->
+      <div class="sb-section">
+        <span class="sb-label"><i class="bi bi-file-earmark-text me-2"></i>Your CV</span>
+        <div class="dropzone" id="dz-root" onclick="document.getElementById('cv').click()">
+          <input type="file" id="cv" name="cv" accept=".pdf,.txt,.docx" required>
+          <div id="dz-empty">
+            <div class="dz-icon"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+            <p class="dz-title">Drop your CV here</p>
+            <p class="dz-hint">PDF, TXT or DOCX • Max 5MB</p>
+          </div>
+          <div id="file-display" style="display:none;">
+            <div class="dz-icon"><i class="bi bi-file-earmark-check-fill"></i></div>
+            <p class="dz-title" id="file-name-val"></p>
+            <p class="dz-hint" style="color:#10B981;font-weight:600;margin-top:8px;">
+              <i class="bi bi-check-circle-fill me-1"></i>Click to change
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Job Sources -->
+      <div class="sb-section">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="sb-label mb-0"><i class="bi bi-collection me-2"></i>Job Sources</span>
+          <div class="chip-controls">
+            <button type="button" class="chip-btn" id="selAll">All</button>
+            <span style="color:#4b5563;font-size:10px;">&bull;</span>
+            <button type="button" class="chip-btn" id="selNone">None</button>
+          </div>
+        </div>
+        <div class="source-grid">
+          {% for src in sources %}
+          <div>
+            <input type="checkbox" class="source-chip" id="src-{{ src }}" name="sources" value="{{ src }}" checked>
+            <label class="source-label" for="src-{{ src }}">
+              {% if src == 'remoteok' %}<img src="https://www.google.com/s2/favicons?sz=32&domain=remoteok.com" alt="" class="src-icon">
+              {% elif src == 'weworkremotely' %}<img src="https://www.google.com/s2/favicons?sz=32&domain=weworkremotely.com" alt="" class="src-icon">
+              {% elif src == 'himalayas' %}<img src="https://www.google.com/s2/favicons?sz=32&domain=himalayas.com" alt="" class="src-icon">
+              {% elif src == 'realwork' %}<img src="https://www.google.com/s2/favicons?sz=32&domain=realwork.co" alt="" class="src-icon">
+              {% elif src == 'remote100k' %}<img src="https://www.google.com/s2/favicons?sz=32&domain=remote100k.com" alt="" class="src-icon">
+              {% elif src == 'gigletter' %}<img src="https://www.google.com/s2/favicons?sz=32&domain=gigletter.com" alt="" class="src-icon">
+              {% elif src == 'web3career' %}<img src="https://www.google.com/s2/favicons?sz=32&domain=web3.career" alt="" class="src-icon">
+              {% elif src == 'workew' %}<img src="https://www.google.com/s2/favicons?sz=32&domain=workew.com" alt="" class="src-icon">
+              {% else %}<i class="bi bi-briefcase" style="font-size:14px;"></i>{% endif %}
+              <span>
+                {% if src == 'remoteok' %}RemoteOK
+                {% elif src == 'weworkremotely' %}WWR
+                {% elif src == 'himalayas' %}Himalayas
+                {% elif src == 'realwork' %}RealWork
+                {% elif src == 'remote100k' %}Remote100k
+                {% elif src == 'gigletter' %}GigLetter
+                {% elif src == 'web3career' %}Web3Career
+                {% elif src == 'workew' %}Workew
+                {% else %}{{ src|capitalize }}{% endif %}
+              </span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="sb-section">
+        <span class="sb-label"><i class="bi bi-lightning-charge-fill me-2"></i>Actions</span>
+        <div class="d-flex flex-column gap-2">
+          <button type="button" class="action-btn btn-insights" id="summarizeBtn">
+            <i class="bi bi-person-badge-fill"></i>
+            <span>Profile Insights</span>
+          </button>
+          <button type="submit" class="action-btn btn-run" id="runBtn">
+            <i class="bi bi-rocket-takeoff-fill"></i>
+            <span>Run Pipeline</span>
+          </button>
+        </div>
+      </div>
+
+    </form>
+
+    <!-- Tip -->
+    <div class="sb-tip">
+      <i class="bi bi-stars text-warning"></i>
+      <span>AI analyzes your CV against live job listings to find your best matches.</span>
+    </div>
+
+  </aside>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       MAIN PANE
+  ════════════════════════════════════════════════════════════════════════ -->
+  <main class="main-pane" id="mainPane">
+
+    <!-- U2: Mobile hamburger toggle (visible at <900px) -->
+    <button class="sidebar-toggle" id="sidebarToggle" title="Toggle sidebar" aria-label="Toggle sidebar">
+      <i class="bi bi-list"></i>
+    </button>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar" role="tablist" aria-label="CVPilot sections">
+      <button class="tab-btn active" data-tab="summary" id="tabSummary" role="tab" aria-controls="paneSummary" aria-selected="true"><i class="bi bi-person-fill"></i><span>CV Profile</span></button>
+      <button class="tab-btn" data-tab="analyzeJd" id="tabAnalyzeJd" role="tab" aria-controls="paneAnalyzeJd" aria-selected="false"><i class="bi bi-search"></i><span>Analyze JD</span></button>
+      <button class="tab-btn" data-tab="results" id="tabResults" role="tab" aria-controls="paneResults" aria-selected="false"><i class="bi bi-table"></i><span>Results</span></button>
+      <button class="tab-btn" data-tab="saved" id="tabSaved" role="tab" aria-controls="paneSaved" aria-selected="false"><i class="bi bi-heart-fill"></i><span>Saved</span><span id="savedCount" style="font-size:10px;background:rgba(239,68,68,0.2);color:#F87171;border-radius:10px;padding:1px 6px;margin-left:4px;">0</span></button>
+    </div>
+
+    <!-- CV Profile Tab -->
+    <div class="tab-pane active" id="paneSummary" role="tabpanel" aria-labelledby="tabSummary">
+      <div id="summaryContent">
+        <div class="empty-state" id="emptySummary">
+          <div class="empty-icon"><i class="bi bi-person-badge"></i></div>
+          <h3>No profile yet</h3>
+          <p>Upload your CV and click <strong>Profile Insights</strong> to see your career summary.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Single pasted-JD analysis tab -->
+    <div class="tab-pane" id="paneAnalyzeJd" role="tabpanel" aria-labelledby="tabAnalyzeJd">
+      <section class="jd-analyzer">
+        <div class="jd-analyzer-heading">
+          <div>
+            <span class="jd-analyzer-eyebrow"><i class="bi bi-stars"></i> Direct match analysis</span>
+            <h2>Analyze a job description</h2>
+            <p>Paste one complete job description to compare it directly with your selected CV.</p>
+          </div>
+        </div>
+
+        <form id="jdAnalyzeForm" class="jd-analyzer-form">
+          <label for="jdText">Job description</label>
+          <textarea id="jdText" name="jd" minlength="100" maxlength="5000" rows="14" placeholder="Paste the full job description here…" required></textarea>
+          <div class="jd-form-footer">
+            <span id="jdCharCount">0 / 5,000</span>
+            <div class="jd-form-actions">
+              <button type="button" class="chip-btn jd-clear-btn" id="jdClearBtn"><i class="bi bi-x-circle"></i> Clear</button>
+              <button type="submit" class="action-btn btn-run jd-analyze-btn" id="jdAnalyzeBtn"><i class="bi bi-clipboard2-check"></i> Analyze Match</button>
+            </div>
+          </div>
+        </form>
+
+        <div id="jdAnalysisResult" class="jd-analysis-result" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <!-- Results Tab -->
+    <div class="tab-pane" id="paneResults" role="tabpanel" aria-labelledby="tabResults">
+      <div id="pipelineLog" style="display:none;" class="pipeline-log-pane">
+        <div class="plp-header"><div class="plp-spinner"></div><span>Running Pipeline…</span></div>
+        <div class="log-stages" id="logStages"></div>
+      </div>
+      <!-- Gap Analysis Panel (injected here after pipeline) -->
+      <div id="gapPanel" style="display:none;"></div>
+      <div id="results">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon"><i class="bi bi-search"></i></div>
+          <h3>Ready to find your match</h3>
+          <p>Upload your CV and click <strong>Run Pipeline</strong> to analyze live job listings.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Tab -->
+    <div class="tab-pane" id="paneSaved" role="tabpanel" aria-labelledby="tabSaved">
+      <div id="savedList"><div class="empty-state"><div class="empty-icon"><i class="bi bi-heart"></i></div><h3>No saved jobs yet</h3><p>Click the <i class="bi bi-heart"></i> heart icon on any job to save it here.</p></div></div>
+    </div>
+
+  </main>
+
+  <!-- Job Detail Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeJobDrawer()"></div>
+  <div class="job-drawer" id="jobDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title">
+        <h3 id="drawerTitle">Job Title</h3>
+        <div class="company" id="drawerCompany">Company</div>
+      </div>
+      <div class="drawer-header-actions">
+        <button id="drawerSaveBtn" class="heart-btn" onclick="drawerToggleSave()" title="Save job" aria-label="Save job"><i class="bi bi-heart"></i></button>
+        <button class="drawer-close" onclick="closeJobDrawer()" aria-label="Close job details"><i class="bi bi-x-lg"></i></button>
+      </div>
+    </div>
+    <div class="drawer-meta" id="drawerMeta"></div>
+    <!-- Drawer Tab Bar -->
+    <div class="drawer-tabs" id="drawerTabs" style="display:flex;gap:0;border-bottom:1px solid var(--color-border-subtle);margin:0;padding:0 16px;">
+      <button class="dtab active" data-dtab="jd" onclick="switchDrawerTab('jd')" style="flex:1;padding:10px 4px;border:none;background:none;font-size:12px;font-weight:600;color:var(--color-text-secondary);cursor:pointer;border-bottom:2px solid transparent;"><i class="bi bi-file-text"></i> Full JD</button>
+      <button class="dtab" data-dtab="prep" onclick="switchDrawerTab('prep')" style="flex:1;padding:10px 4px;border:none;background:none;font-size:12px;font-weight:600;color:var(--color-text-secondary);cursor:pointer;border-bottom:2px solid transparent;"><i class="bi bi-bullseye"></i> Prep</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"><div style="text-align:center;padding:40px;color:#6b7280;"><div class="plp-spinner" style="margin:0 auto 12px;"></div>Loading...</div></div>
+    <div class="drawer-footer">
+      <a id="drawerApplyBtn" href="#" target="_blank" rel="noopener" class="apply-btn" style="display:flex;align-items:center;gap:6px;"><i class="bi bi-send"></i> Apply</a>
+    </div>
+  </div>
+
+</div><!-- .app-shell -->
+<!-- U2: Mobile sidebar backdrop (closes sidebar on tap) -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/v/bs5/dt-3.0.0-beta.2/datatables.min.js" integrity="sha384-dQAsvM6fn43fr0lpF7bR2gTSCP1d2f0hzkhLVDg02BDwX4YiThENiyrTNb2xOXd8" crossorigin="anonymous"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // A browser reload cannot restore the file object selected in <input type=file>.
+  // Clear derived results on reload so the UI never shows stale results while
+  // Profile Insights has no CV file to analyze. Back/forward navigation retains
+  // the existing session state.
+  const navigation = performance.getEntriesByType('navigation')[0];
+  if (navigation && navigation.type === 'reload') {
+    sessionStorage.removeItem('pipeline_results_html');
+    sessionStorage.removeItem('pipeline_cv_name');
+    sessionStorage.removeItem('pipeline_gap_html');
+  }
+
+  let sseWatchdog;
+  let dtTable = null;   // DataTable instance reference
+
+  // ── Element refs ───────────────────────────────────────────────────────────
+  const cvInput      = document.getElementById('cv');
+  const dzRoot       = document.getElementById('dz-root');
+  const dzEmpty      = document.getElementById('dz-empty');
+  const fileNameVal  = document.getElementById('file-name-val');
+  const fileDisplay  = document.getElementById('file-display');
+  const errorBox     = document.getElementById('error-box');
+  const resultsDiv   = document.getElementById('results');
+  const pipelineLog  = document.getElementById('pipelineLog');
+  const logStages    = document.getElementById('logStages');
+  const emptyState   = document.getElementById('emptyState');
+
+  // ── Stage definitions for the pipeline log ────────────────────────────────
+  const STAGES = [
+    { key: 'fetch',  label: 'Fetch Jobs',     icon: 'bi-download' },
+    { key: 'parse',  label: 'Parse CV',        icon: 'bi-file-earmark-text' },
+    { key: 'clean',  label: 'Clean & Dedupe',  icon: 'bi-funnel' },
+    { key: 'embed',  label: 'Rank by Similarity', icon: 'bi-graph-up' },
+    { key: 'deep',   label: 'Deep Analysis',   icon: 'bi-search' },
+    { key: 'result', label: 'Done',            icon: 'bi-check-circle' },
+  ];
+  const stageTimers = {};  // key → start timestamp
+
+  function buildLogStages() {
+    logStages.innerHTML = STAGES.map(s => `
+      <div class="log-row" id="log-${s.key}" data-state="pending">
+        <div class="log-dot"></div>
+        <i class="bi ${s.icon} log-icon"></i>
+        <div class="log-info">
+          <span class="log-label">${s.label}</span>
+          <span class="log-detail" id="log-detail-${s.key}">waiting...</span>
+        </div>
+      </div>`).join('');
+  }
+
+  function setStageState(key, state, detail = '') {
+    const row = document.getElementById(`log-${key}`);
+    if (!row) return;
+    row.setAttribute('data-state', state);
+    if (detail) document.getElementById(`log-detail-${key}`).textContent = detail;
+    if (state === 'running' && !stageTimers[key]) {
+      stageTimers[key] = Date.now();
+    }
+    if (state === 'done' && stageTimers[key]) {
+      const elapsed = ((Date.now() - stageTimers[key]) / 1000).toFixed(1);
+      const cur = document.getElementById(`log-detail-${key}`).textContent;
+      document.getElementById(`log-detail-${key}`).textContent = cur + ` (${elapsed}s)`;
+    }
+  }
+
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  const tabBar = document.querySelector('.tab-bar');
+  function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function activateTab(tabName, updateUrl = true) {
+    if (tabBar) {
+      tabBar.style.display = 'flex';
+      tabBar.setAttribute('aria-hidden', 'false');
+    }
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      const isActive = b.dataset.tab === tabName;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-selected', String(isActive));
+    });
+    document.querySelectorAll('.tab-pane').forEach(p => {
+      p.classList.remove('active');
+      p.setAttribute('aria-hidden', 'true');
+    });
+    const pane = document.getElementById('pane' + capitalize(tabName));
+    if (pane) {
+      pane.classList.add('active');
+      pane.setAttribute('aria-hidden', 'false');
+    }
+    if (updateUrl && window.history?.replaceState) {
+      const nextUrl = tabName === 'summary' ? window.location.pathname : `${window.location.pathname}?tab=${encodeURIComponent(tabName)}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+  });
+
+  const requestedTab = new URLSearchParams(window.location.search).get('tab');
+  if (requestedTab) {
+    const requestedButton = document.getElementById('tab' + capitalize(requestedTab));
+    if (requestedButton) activateTab(requestedTab, false);
+  }
+
+  // ── Dark / Light theme toggle ──────────────────────────────────────────────
+  const themeToggle = document.getElementById('themeToggle');
+  // U1: Persist theme to localStorage; restore on load
+  const savedTheme = localStorage.getItem('cvpilot-theme') || 'dark';
+  document.documentElement.setAttribute('data-bs-theme', savedTheme);
+  themeToggle.innerHTML = savedTheme === 'dark' ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars-fill"></i>';
+  themeToggle.addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-bs-theme', next);
+    localStorage.setItem('cvpilot-theme', next);
+    themeToggle.innerHTML = next === 'dark' ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars-fill"></i>';
+  });
+
+  // ── CV drag & drop ────────────────────────────────────────────────────────
+  cvInput.addEventListener('change', function () {
+    const f = this.files[0];
+    if (f) {
+      dzRoot.classList.add('has-file');
+      dzEmpty.style.display = 'none';
+      fileNameVal.textContent = f.name;
+      fileDisplay.style.display = 'block';
+
+      // Clear old results and gap panel since CV changed
+      resultsDiv.innerHTML = `
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon"><i class="bi bi-search"></i></div>
+          <h3>Ready to find your match</h3>
+          <p>Upload your CV and click <strong>Run Pipeline</strong> to analyze live job listings.</p>
+        </div>`;
+      sessionStorage.removeItem('pipeline_results_html');
+      sessionStorage.removeItem('pipeline_cv_name');
+
+      const gapPanel = document.getElementById('gapPanel');
+      if (gapPanel) {
+        gapPanel.style.display = 'none';
+        gapPanel.innerHTML = '';
+      }
+    }
+  });
+
+  dzRoot.addEventListener('dragover', e => { e.preventDefault(); dzRoot.classList.add('drag-over'); });
+  dzRoot.addEventListener('dragleave', () => dzRoot.classList.remove('drag-over'));
+  dzRoot.addEventListener('drop', e => {
+    e.preventDefault();
+    dzRoot.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f) {
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      cvInput.files = dt.files;
+      cvInput.dispatchEvent(new Event('change'));
+    }
+  });
+
+  // ── Error display ─────────────────────────────────────────────────────────
+  function showError(msg) {
+    errorBox.style.display = 'block';
+    errorBox.style.opacity = '1';
+    const alert = document.createElement('div');
+    alert.className = 'alert alert-danger';
+    alert.style.cssText = 'font-size:12px;padding:10px 14px;';
+    const icon = document.createElement('i');
+    icon.className = 'bi bi-exclamation-octagon me-2';
+    alert.append(icon, document.createTextNode(String(msg)));
+    errorBox.replaceChildren(alert);
+    setTimeout(() => {
+      errorBox.style.transition = 'opacity 0.5s';
+      errorBox.style.opacity = '0';
+      setTimeout(() => { errorBox.style.display = 'none'; }, 500);
+    }, 5000);
+  }
+  window.showError = showError;
+
+  function validateFile(checkSources = true) {
+    if (!cvInput.files.length) { showError("Please upload your CV first."); return false; }
+    const file = cvInput.files[0];
+    const ext  = file.name.split('.').pop().toLowerCase();
+    if (!['pdf', 'txt', 'docx'].includes(ext)) { showError("Invalid file type. Please upload a PDF, TXT, or DOCX."); return false; }
+    if (file.size > 5 * 1024 * 1024) { showError("File too large. Max 5MB."); return false; }
+    if (checkSources) {
+      const checked = document.querySelectorAll('.source-chip:checked');
+      if (checked.length === 0) { showError("Please select at least one job source."); return false; }
+    }
+    errorBox.style.display = 'none';
+    return true;
+  }
+
+  // Single pasted-JD analysis -------------------------------------------------
+  const jdForm       = document.getElementById('jdAnalyzeForm');
+  const jdText       = document.getElementById('jdText');
+  const jdCharCount  = document.getElementById('jdCharCount');
+  const jdAnalyzeBtn = document.getElementById('jdAnalyzeBtn');
+  const jdResult     = document.getElementById('jdAnalysisResult');
+  const jdClearBtn   = document.getElementById('jdClearBtn');
+
+  function renderJdList(items, emptyText) {
+    if (!Array.isArray(items) || !items.length) {
+      return `<p class="jd-report-empty">${escapeHtml(emptyText)}</p>`;
+    }
+    return `<ul>${items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
+  }
+
+  function renderJdAnalysis(data) {
+    const score = Math.max(0, Math.min(100, Number(data.score) || 0));
+    const tone = score >= 85 ? 'high' : score >= 70 ? 'good' : score >= 50 ? 'partial' : 'low';
+    const recommendationDetail = String(data.recommendation_detail || '')
+      .replace(/(?:^|\n)\s*[-•*]\s*/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const returnUrl = `${window.location.origin}/?tab=analyzeJd`;
+    const interviewUrl = `/interview?job_id=${encodeURIComponent(data.job_id)}&title=${encodeURIComponent(data.job_title || '')}&company=${encodeURIComponent(data.company || '')}&return_url=${encodeURIComponent(returnUrl)}`;
+    jdResult.innerHTML = `
+      <article class="jd-report-card">
+        <header class="jd-report-header">
+          <div class="jd-score-ring jd-score-${tone}"><strong>${score}</strong><span>/100</span></div>
+          <div class="jd-report-title">
+            <span class="jd-verdict jd-verdict-${tone}">${escapeHtml(data.verdict)}</span>
+            <h3>${escapeHtml(data.job_title || 'Unknown role')}</h3>
+            <p>${escapeHtml(data.company || 'Unknown company')}</p>
+          </div>
+        </header>
+        <div class="jd-role-summary">${escapeHtml(data.role_summary)}</div>
+        <div class="jd-report-grid">
+          <section class="jd-report-section jd-positive">
+            <h4><i class="bi bi-check-circle"></i> Why you match</h4>
+            ${renderJdList(data.why_match, 'No confirmed matches were returned.')}
+          </section>
+          <section class="jd-report-section jd-gaps">
+            <h4><i class="bi bi-exclamation-circle"></i> Key gaps</h4>
+            ${renderJdList(data.gaps, 'No material gaps were identified.')}
+          </section>
+          <section class="jd-report-section jd-recommendation">
+            <h4><i class="bi bi-compass"></i> Recommendation</h4>
+            <p><strong>${escapeHtml(data.recommendation)}:</strong> ${escapeHtml(recommendationDetail)}</p>
+          </section>
+        </div>
+        <footer class="jd-report-actions">
+          <a href="${interviewUrl}" target="_blank" rel="noopener" class="mock-interview-btn"><i class="bi bi-camera-video"></i> Mock Interview</a>
+          <button type="button" class="aicv-btn" onclick='optimizeCV(${JSON.stringify(data.job_id)}, this)'><i class="bi bi-magic"></i> Optimize CV</button>
+        </footer>
+      </article>`;
+  }
+
+  jdText.addEventListener('input', () => {
+    jdCharCount.textContent = `${jdText.value.length.toLocaleString()} / 5,000`;
+  });
+
+  jdClearBtn.addEventListener('click', () => {
+    jdText.value = '';
+    jdCharCount.textContent = '0 / 5,000';
+    jdResult.replaceChildren();
+    jdText.focus();
+  });
+
+  jdForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!validateFile(false)) return;
+    const jd = jdText.value.trim().slice(0, 5000);
+    if (jd.length < 100) {
+      showError('Paste a more complete job description (at least 100 characters).');
+      jdText.focus();
+      return;
+    }
+
+    const original = jdAnalyzeBtn.innerHTML;
+    jdAnalyzeBtn.disabled = true;
+    jdAnalyzeBtn.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Analyzing…';
+    jdResult.innerHTML = '<div class="jd-analysis-loading"><div class="plp-spinner"></div></div>';
+    const formData = new FormData();
+    formData.append('cv', cvInput.files[0]);
+    formData.append('jd', jd);
+
+    try {
+      const response = await fetch('/analyze-jd', { method: 'POST', body: formData });
+      const data = await response.json();
+      if (!response.ok || data.error) throw new Error(data.error || 'Analysis failed.');
+      renderJdAnalysis(data);
+    } catch (error) {
+      jdResult.innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i>${escapeHtml(error.message)}</div>`;
+    } finally {
+      jdAnalyzeBtn.disabled = false;
+      jdAnalyzeBtn.innerHTML = original;
+    }
+  });
+
+  // ── Source all/none & LocalStorage memory (F3) ────────────────────────────
+  function saveSourceSelection() {
+    const selected = [];
+    document.querySelectorAll('.source-chip').forEach(c => {
+      if (c.checked) selected.push(c.value);
+    });
+    localStorage.setItem('cvpilot-selected-sources', JSON.stringify(selected));
+  }
+
+  function loadSourceSelection() {
+    const saved = localStorage.getItem('cvpilot-selected-sources');
+    if (saved) {
+      try {
+        const selected = JSON.parse(saved);
+        document.querySelectorAll('.source-chip').forEach(c => {
+          c.checked = selected.includes(c.value);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }
+
+  document.querySelectorAll('.source-chip').forEach(c => {
+    c.addEventListener('change', saveSourceSelection);
+  });
+
+  document.getElementById('selAll').addEventListener('click', () => {
+    document.querySelectorAll('.source-chip').forEach(c => { c.checked = true; });
+    saveSourceSelection();
+  });
+  document.getElementById('selNone').addEventListener('click', () => {
+    document.querySelectorAll('.source-chip').forEach(c => { c.checked = false; });
+    saveSourceSelection();
+  });
+
+  loadSourceSelection();
+
+  // ── Watchdog ──────────────────────────────────────────────────────────────
+  function resetWatchdog() {
+    clearTimeout(sseWatchdog);
+    sseWatchdog = setTimeout(() => {
+      endPipeline();
+      resultsDiv.innerHTML = `<div class="alert alert-danger mt-3">Connection Timeout: server stopped responding. Please try again.</div>`;
+    }, 300000);
+  }
+
+  // ── Pipeline start/end helpers ────────────────────────────────────────────
+  function startPipeline() {
+    Object.keys(stageTimers).forEach(k => delete stageTimers[k]);
+    buildLogStages(); // U3: call AFTER clearing stageTimers to prevent stale elapsed-time flash
+    // Show the in-pane progress log; clear any previous results
+    pipelineLog.style.display = 'block';
+    resultsDiv.innerHTML = '';
+    const gapPanel = document.getElementById('gapPanel');
+    if (gapPanel) {
+      gapPanel.style.display = 'none';
+      gapPanel.innerHTML = '';
+    }
+    // Also clear the cached gap panel on new pipeline run
+    sessionStorage.removeItem('pipeline_gap_html');
+    emptyState && (emptyState.style.display = 'none');
+    document.getElementById('runBtn').disabled = true;
+    document.getElementById('summarizeBtn').disabled = true;
+  }
+
+  function endPipeline() {
+    clearTimeout(sseWatchdog);
+    document.getElementById('runBtn').disabled = false;
+    document.getElementById('summarizeBtn').disabled = false;
+  }
+
+  // ── Pipeline SSE stream ───────────────────────────────────────────────────
+  document.getElementById('cvForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!validateFile()) return;
+
+    // Switch to Results tab
+    activateTab('results');
+
+    startPipeline();
+    resetWatchdog();
+
+    // Mark all stages pending, then fetch as running
+    setStageState('fetch', 'running', 'contacting sources...');
+
+    const fd = new FormData(this);
+    fetch('/analyze-stream', { method: 'POST', body: fd })
+      .then(async response => {
+        const reader  = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          resetWatchdog();
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            const data = JSON.parse(line.substring(6));
+
+            if (data.type === 'progress') {
+              handleStageProgress(data);
+            } else if (data.type === 'done') {
+              handleDone(data);
+            } else if (data.type === 'error') {
+              endPipeline();
+              showError(`Pipeline error: ${data.msg || 'Unknown error'}`);
+            }
+          }
+        }
+      })
+      .catch(err => {
+        endPipeline();
+        resultsDiv.innerHTML = `<div class="alert alert-danger mt-3">Stream Error: ${err}</div>`;
+      });
+  });
+
+  function handleStageProgress(data) {
+    const stage = data.stage;
+    // Mark previous stages done
+    const stageKeys = STAGES.map(s => s.key);
+    const idx = stageKeys.indexOf(stage);
+    stageKeys.slice(0, idx).forEach(k => {
+      const el = document.getElementById(`log-${k}`);
+      if (el && el.getAttribute('data-state') !== 'done') setStageState(k, 'done');
+    });
+    // Mark current as running with detail
+    let detail = data.msg || '';
+    if (data.raw_count) detail = `${data.raw_count} raw jobs fetched`;
+    if (data.kept)      detail = `${data.kept} unique jobs`;
+    if (data.total)     detail = `${data.total} jobs`;
+    setStageState(stage, 'running', detail || 'in progress...');
+  }
+
+  function handleDone(data) {
+    // Mark all stages done, wait briefly so user sees the completed state
+    STAGES.forEach(s => setStageState(s.key, 'done'));
+    endPipeline();
+    setTimeout(() => {
+      pipelineLog.style.display = 'none';
+      resultsDiv.innerHTML = data.html;
+
+      // Results are intentionally page-scoped. A refresh starts clean and
+      // cannot resurrect stale server-rendered HTML from an older pipeline.
+      sessionStorage.removeItem('pipeline_results_html');
+      sessionStorage.removeItem('pipeline_cv_name');
+      sessionStorage.removeItem('pipeline_gap_html');
+
+      // P1: use shared initDataTable() to avoid duplicated config
+      initDataTable();
+      loadGapAnalysis();
+    }, 600);
+  }
+
+  // P1: Shared DataTable initializer — single source of truth for config
+  function initDataTable() {
+    if (window.dtTable) { window.dtTable.destroy(); window.dtTable = null; }
+    window.dtTable = new DataTable('#jobTable', {
+      order: [[0, 'desc']],
+      pageLength: 25,
+      columnDefs: [{ targets: 0, className: 'text-center', type: 'num' }],
+      language: {
+        search: '_INPUT_',
+        searchPlaceholder: 'Search jobs…',
+        lengthMenu: 'Show _MENU_ jobs',
+        info: 'Showing _START_–_END_ of _TOTAL_ matches',
+      },
+    });
+    // P2: cache getSavedJobs() once per draw cycle; avoid extra call at end
+    window.dtTable.on('draw', () => {
+      restoreSavedHearts();
+    });
+    restoreSavedHearts();
+  }
+
+  // ── Profile Insights ──────────────────────────────────────────────────────
+  document.getElementById('summarizeBtn').addEventListener('click', function () {
+    if (!validateFile(false)) return;
+    activateTab('summary');
+    const summaryContent = document.getElementById('summaryContent');
+    summaryContent.innerHTML = `<div class="d-flex align-items-center gap-3 mt-4" style="color:#9CA3AF;"><div class="spinner-sm"></div><span>Analyzing your CV...</span></div>`;
+    document.getElementById('summarizeBtn').disabled = true;
+    const fd = new FormData();
+    fd.append('cv', cvInput.files[0]);
+    fetch('/summary', { method: 'POST', body: fd })
+      .then(r => r.text())
+      .then(html => {
+        summaryContent.innerHTML = html;
+        document.getElementById('summarizeBtn').disabled = false;
+      })
+      .catch(() => {
+        summaryContent.innerHTML = `<div class="alert alert-danger mt-3">Failed to analyze CV.</div>`;
+        document.getElementById('summarizeBtn').disabled = false;
+      });
+  });
+
+  // Clear legacy persisted output from older versions. Results and the
+  // in-memory job-detail index now share the same page lifetime.
+  sessionStorage.removeItem('pipeline_results_html');
+  sessionStorage.removeItem('pipeline_cv_name');
+  sessionStorage.removeItem('pipeline_gap_html');
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeJobDrawer(); });
+  renderSavedTab();
+  restoreSavedHearts();
+
+  // U2: Mobile sidebar hamburger toggle
+  const sidebarToggle   = document.getElementById('sidebarToggle');
+  const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  const appShell        = document.querySelector('.app-shell');
+  function closeMobileSidebar() {
+    appShell.classList.remove('sidebar-open');
+    sidebarToggle.innerHTML = '<i class="bi bi-list"></i>';
+  }
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener('click', () => {
+      const open = appShell.classList.toggle('sidebar-open');
+      sidebarToggle.innerHTML = open ? '<i class="bi bi-x-lg"></i>' : '<i class="bi bi-list"></i>';
+    });
+  }
+  if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+  }
+
+}); // DOMContentLoaded
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+// B2/B3: escape user/LLM-originated strings before injecting into innerHTML
+function escapeHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Question category colors used by the Prep list.
+const TYPE_COLORS = { behavioral:'#6366F1', technical:'#10B981', situational:'#F59E0B', culture:'#EC4899', role_specific:'#3B82F6' };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// JOB DETAIL DRAWER  (2-tab: Full JD | Prep)
+// ─────────────────────────────────────────────────────────────────────────────
+let _drawerJob = null;
+let _drawerJobId = null;  // R8: track which job is currently loading to guard race conditions
+let _drawerContent = { jd: '' };  // cached per-job tab HTML
+
+function switchDrawerTab(tab) {
+  document.querySelectorAll('.dtab').forEach(b => {
+    const active = b.dataset.dtab === tab;
+    b.classList.toggle('active', active);
+    b.style.color      = active ? 'var(--color-accent)' : 'var(--color-text-secondary)';
+    b.style.borderBottomColor = active ? 'var(--color-accent)' : 'transparent';
+  });
+  const body = document.getElementById('drawerBody');
+  if (tab === 'jd')    { body.innerHTML = _drawerContent.jd; }
+  if (tab === 'prep')  { loadQuestionBank(_drawerJob?.id); }
+}
+
+function openJobDrawer(jobId) {
+  const backdrop = document.getElementById('drawerBackdrop');
+  const drawer   = document.getElementById('jobDrawer');
+  backdrop.classList.add('open'); drawer.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  _drawerJobId = jobId; // R8: track which job we are currently loading
+  // Reset tabs to Full JD
+  switchDrawerTab('jd');
+  document.getElementById('drawerBody').innerHTML = '<div style="text-align:center;padding:40px;color:#6b7280;"><div class="plp-spinner" style="margin:0 auto 12px;"></div>Loading...</div>';
+  fetch(`/job-detail/${encodeURIComponent(jobId)}`).then(r => r.json()).then(job => {
+    if (_drawerJobId !== jobId) return; // R8: discard stale response if drawer was reopened
+    _drawerJob = job;
+    document.getElementById('drawerTitle').textContent   = job.title || '—';
+    document.getElementById('drawerCompany').textContent = job.company || '';
+    document.getElementById('drawerApplyBtn').href       = job.url || '#';
+    document.getElementById('drawerMeta').innerHTML = '';
+    // B3: rationale comes from LLM — escape before injecting into innerHTML
+    const rationale = escapeHtml(job.ai_match?.rationale || '');
+    // B3: desc is scraped HTML — use pre-wrap via drawer-desc class (already white-space:pre-wrap)
+    //     escapeHtml prevents injected <script> tags from executing
+    const desc = escapeHtml((job.description || '').trim());
+    _drawerContent.jd =
+      (rationale ? `<div class="drawer-section-label"><i class="bi bi-cpu"></i>AI Rationale</div><div class="drawer-rationale" style="margin-bottom:18px;">${rationale}</div>` : '') +
+      (job.date ? `<div class="drawer-section-label"><i class="bi bi-calendar3"></i>Posted</div><div class="drawer-desc" style="margin-bottom:18px;">${escapeHtml(job.date)}</div>` : '') +
+      `<div class="drawer-section-label"><i class="bi bi-file-text"></i>Full Description</div><div class="drawer-desc">${desc || '<span style="opacity:.5">No description available.</span>'}</div>`;
+    document.getElementById('drawerBody').innerHTML = _drawerContent.jd;
+    const saved = getSavedJobs(); const isSaved = saved.some(s => s.id === job.id);
+    setDrawerSaveButton(isSaved);
+  }).catch(() => { document.getElementById('drawerBody').innerHTML = '<div class="alert alert-danger">Failed to load.</div>'; });
+}
+function closeJobDrawer() {
+  document.getElementById('drawerBackdrop').classList.remove('open');
+  document.getElementById('jobDrawer').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function drawerToggleSave() {
+  if (!_drawerJob) return;
+  toggleSave(_drawerJob.id);
+}
+function setDrawerSaveButton(isSaved) {
+  const button = document.getElementById('drawerSaveBtn');
+  if (!button) return;
+  button.className = 'heart-btn' + (isSaved ? ' saved' : '');
+  button.innerHTML = isSaved ? '<i class="bi bi-heart-fill"></i>' : '<i class="bi bi-heart"></i>';
+  button.setAttribute('title', isSaved ? 'Unsave job' : 'Save job');
+  button.setAttribute('aria-label', isSaved ? 'Unsave job' : 'Save job');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SAVED JOBS
+// ─────────────────────────────────────────────────────────────────────────────
+function getSavedJobs() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('jr-saved') || '[]');
+    // Preserve the canonical posted date when it is available. Saved jobs do
+    // not display an "unavailable" badge, but their detail drawer can show the
+    // actual date captured from the results pipeline.
+    return Array.isArray(saved) ? saved : [];
+  } catch { return []; }
+}
+function setSavedJobs(list) {
+  localStorage.setItem('jr-saved', JSON.stringify(list));
+  const cnt = document.getElementById('savedCount'); if (cnt) cnt.textContent = list.length;
+}
+function toggleSave(id) {
+  let saved = getSavedJobs();
+  const idx = saved.findIndex(s => s.id === id);
+  if (idx >= 0) {
+    saved.splice(idx, 1);
+  } else {
+    // Add it by looking up job details
+    if (_drawerJob && _drawerJob.id === id) {
+      saved.push({
+        id: id,
+        score: _drawerJob.ai_match?.deep_score ?? 0,
+        title: _drawerJob.title,
+        company: _drawerJob.company,
+        url: _drawerJob.url,
+        savedAt: Date.now()
+      });
+    } else {
+      const row = document.getElementById('row-' + id);
+      if (row) {
+        try {
+          const jobData = JSON.parse(row.getAttribute('data-job'));
+          saved.push({
+            id: id,
+            score: jobData.score,
+            title: jobData.title,
+            company: jobData.company,
+            url: jobData.url,
+            savedAt: Date.now()
+          });
+        } catch (e) {
+          console.error("Failed to parse job data for save", e);
+        }
+      }
+    }
+  }
+  setSavedJobs(saved);
+
+  // Update button on main table if visible
+  const btn = document.getElementById('heart-' + id);
+  if (btn) {
+    const isSaved = saved.some(s => s.id === id);
+    if (isSaved) {
+      btn.classList.add('saved');
+      btn.setAttribute('title', 'Unsave job');
+      const icon = btn.querySelector('i');
+      if (icon) icon.className = 'bi bi-heart-fill';
+    } else {
+      btn.classList.remove('saved');
+      btn.setAttribute('title', 'Save job');
+      const icon = btn.querySelector('i');
+      if (icon) icon.className = 'bi bi-heart';
+    }
+  }
+
+  // Update drawer save button if open and matches
+  if (_drawerJob && _drawerJob.id === id) {
+    const isSaved = saved.some(s => s.id === id);
+    setDrawerSaveButton(isSaved);
+  }
+
+  renderSavedTab();
+}
+function restoreSavedHearts() {
+  const saved = getSavedJobs();
+  const cnt = document.getElementById('savedCount'); if (cnt) cnt.textContent = saved.length;
+  // Reset all table hearts currently in the DOM.
+  document.querySelectorAll('.heart-btn').forEach(b => {
+    if (b.id !== 'drawerSaveBtn') {
+      b.classList.remove('saved');
+      b.setAttribute('title', 'Save job');
+      const icon = b.querySelector('i');
+      if (icon) icon.className = 'bi bi-heart';
+    }
+  });
+  // Apply saved class to visible elements
+  saved.forEach(s => {
+    const buttons = [
+      document.getElementById('heart-' + s.id),
+      document.getElementById('saved-heart-' + s.id),
+    ].filter(Boolean);
+    buttons.forEach(b => {
+      b.classList.add('saved');
+      b.setAttribute('title', 'Unsave job');
+      const icon = b.querySelector('i');
+      if (icon) icon.className = 'bi bi-heart-fill';
+    });
+  });
+  if (_drawerJob) setDrawerSaveButton(saved.some(s => s.id === _drawerJob.id));
+}
+function clearAllSaved() {
+  if (confirm("Are you sure you want to remove all saved jobs?")) {
+    setSavedJobs([]);
+    restoreSavedHearts();
+    renderSavedTab();
+    // Redraw table to clear indicators across all pages
+    if (window.dtTable) {
+      window.dtTable.draw(false);
+    }
+  }
+}
+function renderSavedTab() {
+  const list = document.getElementById('savedList'); if (!list) return;
+  const saved = getSavedJobs();
+  if (!saved.length) { list.innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="bi bi-heart"></i></div><h3>No saved jobs yet</h3><p>Click the <i class="bi bi-heart"></i> heart icon on any job to save it here.</p></div>'; return; }
+  const sc = s => s >= 90 ? '#34D399' : s >= 80 ? '#F97316' : '#FF4D4D';
+  list.innerHTML = `
+    <div style="display:flex;justify-content:flex-end;margin-bottom:12px;padding-right:4px;">
+      <button class="btn btn-outline-danger btn-sm" onclick="clearAllSaved()" style="font-size:12px;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;font-weight:500;">
+        <i class="bi bi-trash3"></i>Clear All
+      </button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;padding:4px 0;">
+      ${saved.map(j => {
+        return `<div class="saved-card" onclick="openJobDrawer('${escapeHtml(j.id)}')">
+        <div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid ${sc(j.score)}44;background:${sc(j.score)}18;color:${sc(j.score)};font-weight:800;font-size:12px;font-family:JetBrains Mono,monospace;flex-shrink:0;">${j.score}</div>
+        <div class="saved-card-info"><h5>${escapeHtml(j.title)}</h5><span>${escapeHtml(j.company||'—')}${j.date ? ' · Posted ' + escapeHtml(j.date) : ''}</span></div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <a href="${escapeHtml(j.url)}" target="_blank" rel="noopener" class="apply-btn" onclick="event.stopPropagation()"><i class="bi bi-send"></i></a>
+          <button id="saved-heart-${escapeHtml(j.id)}" class="heart-btn saved" onclick="event.stopPropagation();toggleSave('${escapeHtml(j.id)}')"><i class="bi bi-heart-fill"></i></button>
+        </div></div>`;
+      }).join('')}
+    </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GAP ANALYSIS
+// ─────────────────────────────────────────────────────────────────────────────
+function loadGapAnalysis() {
+  const panel = document.getElementById('gapPanel'); if (!panel) return;
+  panel.style.display = 'block';
+  panel.innerHTML = '<div class="gap-panel"><div style="display:flex;align-items:center;gap:10px;font-size:13px;"><div class="plp-spinner" style="width:16px;height:16px;"></div>Analyzing skill gaps…</div></div>';
+  fetch('/gap-analysis').then(r => r.json()).then(data => {
+    if (data.error || !data.gaps?.length) { panel.style.display = 'none'; return; }
+    const { gaps, total_jobs } = data;
+    const html = `<div class="gap-panel">
+      <div class="insight-header" style="margin-bottom:14px;"><i class="bi bi-tag-fill"></i>CV Skill Gaps<span style="font-size:10px;font-weight:400;color:var(--color-text-muted);text-transform:none;letter-spacing:0;margin-left:6px;">Missing from your CV but required in ${total_jobs} matched jobs</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+        ${gaps.map(g=>`<span class="badge" style="background:rgba(239,68,68,0.08);color:#EF4444;border:1px solid rgba(239,68,68,0.2);padding:6px 12px;font-size:12px;font-weight:600;border-radius:20px;display:inline-flex;align-items:center;gap:6px;">
+          ${escapeHtml(g.skill)} <span style="font-size:10px;opacity:0.8;font-family:monospace;background:rgba(239,68,68,0.12);padding:1px 6px;border-radius:10px;">${g.pct}%</span>
+        </span>`).join('')}
+      </div>
+    </div>`;
+    panel.innerHTML = html;
+    // P5: cache rendered gap HTML so session restore skips this fetch
+    try { sessionStorage.setItem('pipeline_gap_html', panel.innerHTML); } catch (_) {}
+  }).catch(() => { panel.style.display = 'none'; });
+}
+
+
+
+
+// ── Export CSV ─────────────────────────────────────────────────────────────────
+function exportCSV() {
+  const table = document.getElementById('jobTable');
+  if (!table) return;
+  const rows = [];
+  rows.push(['Score', 'Title', 'Company', 'Why You Match', 'URL']);
+  
+  // Use DataTable API if available to get all matching rows across all pages
+  const trs = (window.dtTable && typeof window.dtTable.rows === 'function')
+    ? window.dtTable.rows({ search: 'applied' }).nodes().toArray()
+    : Array.from(table.querySelectorAll('tbody tr'));
+
+  trs.forEach(tr => {
+    // Sibling preview rows created by DataTables don't have data-score
+    const score = tr.getAttribute('data-score');
+    if (!score) return;
+    const tds = tr.querySelectorAll('td');
+    if (tds.length < 5) return;
+    const title   = tds[1] ? tds[1].textContent.trim().replace(/\s+/g, ' ') : '';
+    const company = tds[2] ? tds[2].textContent.trim().replace(/\s+/g, ' ') : '';
+    const why     = tds[3] ? tds[3].textContent.trim().replace(/\s+/g, ' ') : '';
+    const applyEl = tds[4] ? tds[4].querySelector('a.apply-btn') : null;
+    const url     = applyEl ? applyEl.href : '';
+    rows.push([score, title, company, why, url]);
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'cvpilot_results.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+// ── AI CV optimize ─────────────────────────────────────────────────────────────
+async function optimizeCV(jobId, button = null) {
+  const btn = button || document.getElementById('aicv-' + jobId);
+  if (!btn) return;
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i>';
+
+  try {
+    const response = await fetch('/optimize-cv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job_id: jobId }),
+    });
+    if (!response.ok) {
+      const errText = await response.text();
+      // U5: use inline showError() instead of blocking alert()
+      showError('AI CV Optimize failed: ' + errText);
+      return;
+    }
+    const blob     = await response.blob();
+    const filename = response.headers.get('X-Filename') || 'Optimized_CV.txt';
+    const url      = URL.createObjectURL(blob);
+    const a        = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    btn.innerHTML = '<i class="bi bi-check-lg"></i>';
+    btn.style.background = '#10b981';
+    btn.style.color = '#000';
+    setTimeout(() => {
+      btn.innerHTML = originalHTML;
+      btn.style.background = '';
+      btn.style.color = '';
+    }, 3000);
+  } catch (err) {
+    showError('Error generating CV: ' + err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+// ─────────────────────────────────────────────────────────────────────────────
+// FEATURE 5 — SMART QUESTION BANK
+// ─────────────────────────────────────────────────────────────────────────────
+function loadQuestionBank(jobId) {
+  const body = document.getElementById('drawerBody');
+  if (!jobId) { body.innerHTML = '<div class="alert alert-warning">No job selected.</div>'; return; }
+  body.innerHTML = `<div style="text-align:center;padding:40px;color:#6b7280;"><div class="plp-spinner" style="margin:0 auto 12px;"></div>Generating questions…</div>`;
+  fetch(`/interview/questions/${encodeURIComponent(jobId)}`)
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { body.textContent = `Error: ${data.error}`; return; }
+      // B1/R6: TYPE_COLORS is now at module scope — use the global constant
+      const qs = data.questions || [];
+      if (!qs.length) { body.innerHTML = `<div class="alert alert-warning">No questions generated. Try again.</div>`; return; }
+      body.innerHTML = `
+        <div style="padding:4px 0 12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+            <div class="insight-header" style="margin:0;"><i class="bi bi-bullseye"></i>Interview Prep — ${escapeHtml(data.job_title || 'Role')}</div>
+            <div style="display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0;">
+              <a href="/interview?job_id=${encodeURIComponent(jobId)}&title=${encodeURIComponent(_drawerJob?.title || '')}&company=${encodeURIComponent(_drawerJob?.company || '')}&return_url=%2F%3Ftab%3Dresults" class="mock-interview-btn" title="Start mock interview" aria-label="Start mock interview" style="width:auto;padding:0 10px;gap:5px;text-decoration:none;"><i class="bi bi-camera-video"></i> Mock Interview</a>
+              <button onclick='optimizeCV(${JSON.stringify(jobId)}, this)' class="aicv-btn" title="Optimize CV" aria-label="Optimize CV" style="width:auto;padding:0 10px;"><i class="bi bi-magic"></i> Optimize CV</button>
+            </div>
+          </div>
+          <div id="qbList" style="display:flex;flex-direction:column;gap:10px;">
+            ${qs.map((q,i) => {
+              const type = String(q.type || 'behavioral');
+              const color = TYPE_COLORS[type] || '#6366F1';
+              return `<div class="qb-card" id="qb-${i}" style="background:var(--color-surface);border:1px solid var(--color-border-subtle);border-radius:12px;padding:12px 14px;transition:border-color .2s;">
+                <div style="display:flex;align-items:flex-start;gap:10px;">
+                  <div style="flex:1;min-width:0;">
+                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
+                      <span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:${color};background:${color}18;border:1px solid ${color}33;border-radius:8px;padding:2px 7px;">${escapeHtml(type)}</span>
+                    </div>
+                    <p style="margin:0 0 6px;font-size:13px;font-weight:600;color:var(--color-text-primary);line-height:1.4;">${escapeHtml(q.question)}</p>
+                    ${q.hint ? `<p style="margin:0;font-size:11.5px;color:var(--color-text-muted);line-height:1.4;"><i class="bi bi-lightbulb" style="color:#F59E0B;"></i> <em>${escapeHtml(q.hint)}</em></p>` : ''}
+                  </div>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    })
+    .catch(err => { body.innerHTML = `<div class="alert alert-danger">Failed to load questions: ${err}</div>`; });
+}
+
+</script>
+</body>
+</html>
